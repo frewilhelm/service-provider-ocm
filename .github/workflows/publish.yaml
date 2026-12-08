@@ -9,6 +9,7 @@ on:
 permissions:
   contents: read
   packages: write # push images, Helm charts and the OCM component to GHCR
+  id-token: write # sign images, SBOMs and the OCM component keyless with the workflow identity
 
 jobs:
   release_tag:
@@ -78,6 +79,14 @@ jobs:
       - name: Build and Push Images
         run: |
           task build:img:all --verbose
+        env:
+          FIPS: 'true'
+          SIGNING_IDENTITY: https://github.com/${{ github.workflow_ref }}
+          SIGNING_ISSUER: https://token.actions.githubusercontent.com
+
+      - name: Verify FIPS compliance
+        run: |
+          task build:img:verify-fips --verbose
 
       - name: Package and Push Helm Charts
         run: |
@@ -86,3 +95,6 @@ jobs:
       - name: Build and Push OCM Component
         run: |
           task build:ocm:all --verbose
+        env:
+          SIGNING_IDENTITY: https://github.com/${{ github.workflow_ref }}
+          SIGNING_ISSUER: https://token.actions.githubusercontent.com
